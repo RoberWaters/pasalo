@@ -1,0 +1,50 @@
+{
+  "name": "pasalo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Envía archivos entre tu PC y tu celular escaneando un código QR. Directo, cifrado y sin registro.",
+  "license": "MIT",
+  "author": "Roberto Valerio",
+  "homepage": "https://github.com/RoberWaters/pasalo#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RoberWaters/pasalo.git"
+  },
+  "bugs": "https://github.com/RoberWaters/pasalo/issues",
+  "keywords": [
+    "webrtc",
+    "file-transfer",
+    "p2p",
+    "qr-code",
+    "websocket",
+    "react",
+    "typescript"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "start": "node server/index.ts",
+    "typecheck": "tsc",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

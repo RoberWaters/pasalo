@@ -1,0 +1,26 @@
+name: Reportar un error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué ocurrió.
+    validations:
+      required: true
+  - type: textarea
+    id: dispositivos
+    attributes:
+      label: Dispositivos y red
+      placeholder: |
+        PC: Windows 11, Chrome, Wi-Fi de casa
+        Celular: iPhone 15, Safari, mismo Wi-Fi
+    validations:
+      required: true
+  - type: textarea
+    id: consola
+    attributes:
+      label: Errores en la consola del navegador
+      description: Quita los datos privados antes de pegarlos.
+      render: text
