@@ -11,6 +11,10 @@ function connect(a: Transfers, b: Transfers) {
     onbufferedamountlow: null,
     onmessage: null,
   }) as unknown as Channel & { bufferedAmount: number; maxBuffered: number }
+  let delivered = 0
+  let interrupt = () => {}
+  /** Se cumple con la transferencia a medias, sin depender de la velocidad del equipo. */
+  const midway = new Promise<void>((resolve) => (interrupt = resolve))
   const [ca, cb] = [make(), make()]
   const link = (from: typeof ca, to: typeof ca) => {
     from.maxBuffered = 0
@@ -22,6 +26,8 @@ function connect(a: Transfers, b: Transfers) {
         const before = from.bufferedAmount
         from.bufferedAmount -= size
         to.onmessage?.call(to as any, { data } as MessageEvent)
+        delivered += size
+        if (delivered > 5 * 1024 * 1024) interrupt()
         const low = from.bufferedAmountLowThreshold
         if (before > low && from.bufferedAmount <= low) from.onbufferedamountlow?.call(from as any, {} as Event)
       })
@@ -31,7 +37,7 @@ function connect(a: Transfers, b: Transfers) {
   link(cb, ca)
   a.attach(ca)
   b.attach(cb)
-  return ca
+  return { channel: ca, midway }
 }
 
 async function until(transfers: Transfers, check: (items: Item[]) => boolean) {
@@ -57,7 +63,7 @@ const settled = (items: Item[]) =>
 
 test('envía varios archivos en ambas direcciones sin alterar un byte', { timeout: 20_000 }, async () => {
   const [a, b] = [new Transfers(), new Transfers()]
-  const channel = connect(a, b)
+  const { channel } = connect(a, b)
   const big = randomFile('grande.bin', 10 * 1024 * 1024 + 7)
   const empty = randomFile('vacío.txt', 0)
   const back = randomFile('vuelta.bin', 300_000)
@@ -93,13 +99,13 @@ test('rechazar no envía nada', { timeout: 5000 }, async () => {
 for (const side of ['emisor', 'receptor']) {
   test(`el ${side} cancela a mitad y el siguiente archivo llega bien`, { timeout: 20_000 }, async () => {
     const [a, b] = [new Transfers(), new Transfers()]
-    connect(a, b)
+    const { midway } = connect(a, b)
     const second = randomFile('segundo', 200_000)
     a.offer([randomFile('primero', 30 * 1024 * 1024).file, second.file])
     const [first] = await until(b, (items) => items.length === 2)
     b.respond(first.batch, true)
     const who = side === 'emisor' ? a : b
-    await until(who, (items) => items[0].bytes > 0)
+    await midway
     who.cancel(first.id)
     const items = await until(b, settled)
     await until(a, settled)
@@ -110,11 +116,11 @@ for (const side of ['emisor', 'receptor']) {
 
 test('si se corta la conexión, lo pendiente falla y se puede seguir al reconectar', { timeout: 20_000 }, async () => {
   const [a, b] = [new Transfers(), new Transfers()]
-  connect(a, b)
+  const { midway } = connect(a, b)
   a.offer([randomFile('cortado', 30 * 1024 * 1024).file])
   const [first] = await until(b, (items) => items.length === 1)
   b.respond(first.batch, true)
-  await until(b, (items) => items[0].bytes > 0)
+  await midway
   a.detach()
   b.detach()
   assert.equal(a.getSnapshot()[0].status, 'failed')
